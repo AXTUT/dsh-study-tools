@@ -1,0 +1,45 @@
+{
+  "name": "dsh-study-tools",
+  "version": "0.2.6",
+  "type": "module",
+  "description": "学习工作台：把 ds_tools 渲染为练习卡、函数图、表格和作答要求，提供代码编辑模式。",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AXTUT/dsh-study-tools.git"
+  },
+  "engines": {
+    "dsh": "0.2.2-rc.5"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./agent": "./agent.js"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/protocol.js",
+    "locale",
+    "icon.svg",
+    "agent.js",
+    "cordis.patch.yml",
+    "src",
+    "KATEX-LICENSE.txt",
+    "EDITOR-LICENSES.txt",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}
