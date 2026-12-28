@@ -1,6 +1,6 @@
 {
   "name": "dsh-study-tools",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "type": "module",
   "description": "学习工作台：把 ds_tools 渲染为练习卡、函数图、表格和作答要求，提供代码编辑模式。",
   "repository": {
@@ -8,7 +8,7 @@
     "url": "https://github.com/AXTUT/dsh-study-tools.git"
   },
   "engines": {
-    "dsh": "0.2.2-rc.5"
+    "dsh": "0.2.2-rc.5 || >=0.2.3-alpha.4 <0.2.4-0 || >=0.3.0-rc.1 <0.3.1-0 || >=0.4.0-rc.1 <0.4.1-0"
   },
   "exports": {
     ".": "./index.js",

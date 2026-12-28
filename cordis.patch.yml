@@ -108,12 +108,26 @@
                 config:
                   provider: fork
                   toolName: subagent_fork
+              # Keep the workflow pair only on hosts that still ship both modules.
               - id: workflow-ptc
                 name: '@deepseek-ai/dsh-workflow-ptc'
+                disabled: &noWorkflow !!js >-
+                  (() => {
+                    const req = process.getBuiltinModule('node:module').createRequire(baseUrl)
+                    try {
+                      req.resolve('@deepseek-ai/dsh-workflow-ptc')
+                      req.resolve('@deepseek-ai/dsh-tool-workflow')
+                      return false
+                    } catch (error) {
+                      if (error.code !== 'MODULE_NOT_FOUND') throw error
+                      return true
+                    }
+                  })()
                 config:
                   provider: spawn
               - id: tool-workflow
                 name: '@deepseek-ai/dsh-tool-workflow'
+                disabled: *noWorkflow
           - id: tool-ask-user
             name: '@deepseek-ai/dsh-tool-ask-user'
           - id: tool-todo
@@ -122,7 +136,12 @@
               allowParallelInProgress: true
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
+          # The same tools moved to tool-document after 0.2.2-rc.5.
           - id: tool-office
             name: '@deepseek-ai/dsh-tool-office'
+            disabled: !!js process.getBuiltinModule('node:module').createRequire(baseUrl)('@deepseek-ai/dsh-agent-preset/package.json').version !== '0.2.2-rc.5'
+          - id: tool-document
+            name: '@deepseek-ai/dsh-tool-document'
+            disabled: !!js process.getBuiltinModule('node:module').createRequire(baseUrl)('@deepseek-ai/dsh-agent-preset/package.json').version === '0.2.2-rc.5'
           - id: study-protocol
             name: dsh-study-tools/agent

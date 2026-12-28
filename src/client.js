@@ -1369,6 +1369,9 @@ window.__ModuleLoader__.load({
 
     // 选中器替身：DSH 没有注入 useInput 时直接退回 InputZone 的草稿快照
     const readerFor = (fallback) => () => fallback
+    // Quotes are separate from InputState.occurrences. Keep the native composer for structured drafts.
+    const hasNativeQuote = node => !!node?.closest('[data-composer-card]')?.querySelector('[data-composer-quote]')
+    const hasStructuredInput = snapshot => Boolean(snapshot?.occurrences?.length || snapshot?.claim)
 
     function InputChips(props) {
       if (props.inputActions === undefined || props.inputActions === null) return null
@@ -1384,7 +1387,7 @@ window.__ModuleLoader__.load({
       const state = useStore()
       const read = typeof useInput === 'function' ? useInput : readerFor(fallbackDraft)
       const draft = read((snapshot) => snapshot?.draft ?? '') ?? ''
-      const hasChips = read(snapshot => Boolean(snapshot?.occurrences?.length))
+      const hasChips = read(hasStructuredInput)
       const [note, setNote] = useState('')
 
       const hint = useCallback((text) => {
@@ -1392,8 +1395,8 @@ window.__ModuleLoader__.load({
         window.setTimeout(() => { setNote((current) => (current === text ? '' : current)) }, 2400)
       }, [])
 
-      const onCode = useCallback(() => {
-        if (hasChips) { hint('请先移除草稿里的引用'); return }
+      const onCode = useCallback(event => {
+        if (hasChips || hasNativeQuote(event.currentTarget)) { hint('请先移除草稿里的引用或命令'); return }
         store.patch({ codeMode: true })
       }, [hasChips, hint])
 
@@ -1512,7 +1515,8 @@ window.__ModuleLoader__.load({
     function CodePanel({ useInput, inputActions }) {
       const state = useStore()
       const draft = useInput(snapshot => snapshot?.draft ?? '')
-      const hasChips = useInput(snapshot => Boolean(snapshot?.occurrences?.length))
+      const hasChips = useInput(hasStructuredInput)
+      const draftRev = useInput(snapshot => snapshot?.draftRev)
       const marker = useRef(null)
       const blocked = useRef(false)
       const drag = useRef(null)
@@ -1526,9 +1530,13 @@ window.__ModuleLoader__.load({
       const language = editorLanguages.includes(chosenLanguage) ? chosenLanguage : 'java'
       const active = state.codeMode && !hasChips
 
+      useLayoutEffect(() => {
+        if (state.codeMode && (hasChips || hasNativeQuote(marker.current))) store.patch({ codeMode: false })
+      }, [draftRev, state.codeMode, hasChips])
+
       useEffect(() => {
         if (!draft) blocked.current = false
-        if (hasChips || state.codeMode || blocked.current) return
+        if (hasChips || state.codeMode || blocked.current || hasNativeQuote(marker.current)) return
         const detected = guessLanguage(draft)
         if (parsed.lang || parsed.text !== draft || (detected && editorLanguages.includes(detected))) {
           store.patch({ codeMode: true })
@@ -1548,7 +1556,7 @@ window.__ModuleLoader__.load({
           const card = marker.current?.closest('[data-composer-card]')
           if (!card || !(event.target instanceof Node) || !card.contains(event.target) || event.isComposing) return
           const toggle = event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey && event.code === 'Space'
-          if ((!toggle && !(active && event.key === 'Escape')) || hasChips) return
+          if ((!toggle && !(active && event.key === 'Escape')) || hasChips || hasNativeQuote(marker.current)) return
           event.preventDefault()
           event.stopImmediatePropagation()
           if (event.repeat) return
@@ -1636,7 +1644,7 @@ window.__ModuleLoader__.load({
       const state = useStore()
       const read = typeof useInput === 'function' ? useInput : readerFor(fallbackDraft)
       const draft = read((snapshot) => snapshot?.draft ?? '') ?? ''
-      const hasChips = read(snapshot => Boolean(snapshot?.occurrences?.length))
+      const hasChips = read(hasStructuredInput)
       const insertBlocked = Boolean(hasChips || draft.trim())
       const [insertNote, setInsertNote] = useState('')
       const insert = useCallback((code, language) => {
